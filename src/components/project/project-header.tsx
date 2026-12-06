@@ -1,0 +1,280 @@
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import {
+  ChevronLeft,
+  Download,
+  FileDown,
+  FileJson,
+  Presentation as PresentationIcon,
+  Plus,
+  Upload,
+  Undo2,
+  Redo2,
+  Share2,
+  Printer,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { ModeToggle } from "@/components/mode-toggle"
+
+interface ProjectHeaderProps {
+  title: string
+  setTitle: (title: string) => void
+  isEditingTitle: boolean
+  setIsEditingTitle: (isEditing: boolean) => void
+  credits: number | null
+  onImportJson: (e: React.ChangeEvent<HTMLInputElement>) => void
+  onExport: (format: "json" | "pdf" | "pptx" | "print") => void
+  onPresent: () => void
+  onOpenShare?: () => void
+  onUserChange?: () => void
+  canUndo?: boolean
+  canRedo?: boolean
+  onUndo?: () => void
+  onRedo?: () => void
+}
+
+export function ProjectHeader({
+  title,
+  setTitle,
+  isEditingTitle,
+  setIsEditingTitle,
+  credits,
+  onImportJson,
+  onExport,
+  onPresent,
+  onOpenShare,
+  onUserChange,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+}: ProjectHeaderProps) {
+  const router = useRouter()
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
+
+  return (
+    <header className="bg-background/95 z-[100] flex h-16 shrink-0 items-center justify-between gap-4 border-b px-6 backdrop-blur-md">
+      {/* Left side: Back Button & Title (cleanly spaced, no divider) */}
+      <div className="flex items-center gap-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => router.push("/home")}
+          className="hover:bg-muted size-8 rounded-full transition-all active:scale-95"
+          title="Back to home"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+
+        <div className="flex items-center">
+          {isEditingTitle ? (
+            <input
+              autoFocus
+              className="m-0 w-64 border-none bg-transparent p-0 text-sm font-bold tracking-tight outline-none focus:ring-0"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value)
+                onUserChange?.()
+              }}
+              onBlur={() => setIsEditingTitle(false)}
+              onKeyDown={(e) => e.key === "Enter" && setIsEditingTitle(false)}
+            />
+          ) : (
+            <span
+              onDoubleClick={() => setIsEditingTitle(true)}
+              className="max-w-[320px] cursor-text truncate text-sm font-bold tracking-tight opacity-90 transition-opacity hover:opacity-100"
+              title="Double click to rename"
+            >
+              {title}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Right side: Tools, Export, Present, Mode (no rogue dividers) */}
+      <div className="flex items-center gap-2.5">
+        {/* Credit Display */}
+        <div className="hidden lg:block">
+          <span className="text-[10px] font-bold tabular-nums opacity-60">
+            {credits !== null ? credits : "---"} credits remaining
+          </span>
+        </div>
+
+        {/* Undo / Redo */}
+        <div className="flex items-center rounded-full border border-border/50 bg-muted/30 p-0.5">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={!canUndo}
+                onClick={onUndo}
+                className="size-8 rounded-full disabled:opacity-30"
+              >
+                <Undo2 className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={10}>
+              <p className="text-xs font-bold">Undo (Ctrl+Z)</p>
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={!canRedo}
+                onClick={onRedo}
+                className="size-8 rounded-full disabled:opacity-30"
+              >
+                <Redo2 className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={10}>
+              <p className="text-xs font-bold">Redo (Ctrl+Y)</p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
+
+        {/* Import JSON */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              className="border-border/50 hover:bg-muted/50 flex size-9 items-center justify-center rounded-full p-0 text-xs font-medium shadow-xs md:h-9 md:w-auto md:gap-2 md:px-4"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="size-3.5 opacity-70" />
+              <span className="hidden md:inline">Import</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={10}>
+            <p className="text-xs font-bold">Import JSON</p>
+          </TooltipContent>
+        </Tooltip>
+
+        <input
+          type="file"
+          ref={fileInputRef}
+          className="hidden"
+          accept=".json"
+          onChange={onImportJson}
+        />
+
+        {/* Export Dropdown */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="border-border/50 hover:bg-muted/50 flex size-9 items-center justify-center rounded-full p-0 text-xs font-medium shadow-xs md:h-9 md:w-auto md:gap-2 md:px-4"
+                >
+                  <Download className="size-3.5 opacity-70" />
+                  <span className="hidden md:inline">Export</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="border-border/50 bg-background/95 mt-1 w-48 rounded-xl p-1 shadow-xl backdrop-blur-xl">
+                <DropdownMenuItem
+                  onClick={() => onExport("json")}
+                  className="h-9 cursor-pointer gap-2 rounded-lg px-2 text-xs font-medium"
+                >
+                  <FileJson className="text-primary size-3.5" />
+                  <span>JSON</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onExport("print")}
+                  className="h-9 cursor-pointer gap-2 rounded-lg px-2 text-xs font-medium"
+                >
+                  <Printer className="size-3.5 text-blue-500" />
+                  <span>Vector PDF (Print)</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onExport("pdf")}
+                  className="h-9 cursor-pointer gap-2 rounded-lg px-2 text-xs font-medium"
+                >
+                  <FileDown className="size-3.5 text-red-500" />
+                  <span>PDF (Raster Snapshot)</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onExport("pptx")}
+                  className="h-9 cursor-pointer gap-2 rounded-lg px-2 text-xs font-medium"
+                >
+                  <PresentationIcon className="size-3.5 text-orange-500" />
+                  <span>PowerPoint</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={10}>
+            <p className="text-xs font-bold">Export Options</p>
+          </TooltipContent>
+        </Tooltip>
+
+        {/* Share Button */}
+        {onOpenShare && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                className="border-border/50 hover:bg-muted/50 flex size-9 items-center justify-center rounded-full p-0 text-xs font-medium shadow-xs md:h-9 md:w-auto md:gap-2 md:px-4"
+                onClick={onOpenShare}
+              >
+                <Share2 className="size-3.5 text-primary opacity-80" />
+                <span className="hidden md:inline">Share</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={10}>
+              <p className="text-xs font-bold">Share Presentation</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+
+        {/* New Project */}
+        <Button
+          asChild
+          className="bg-primary hover:bg-primary/90 text-primary-foreground flex size-9 items-center justify-center rounded-full p-0 text-xs font-medium shadow-xs md:h-9 md:w-auto md:gap-2 md:px-4"
+        >
+          <Link href="/new">
+            <Plus className="size-3.5" />
+            <span className="hidden md:inline">New Project</span>
+          </Link>
+        </Button>
+
+        {/* Present Button */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              className="border-primary/20 hover:bg-primary/5 flex size-9 items-center justify-center rounded-full p-0 text-xs font-bold shadow-xs md:h-9 md:w-auto md:gap-2 md:px-4"
+              onClick={onPresent}
+            >
+              <PresentationIcon className="text-primary size-3.5" />
+              <span className="hidden md:inline">Present</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={10}>
+            <p className="text-xs font-bold">Enter Presentation Mode</p>
+          </TooltipContent>
+        </Tooltip>
+
+        {/* Theme Toggle */}
+        <ModeToggle />
+      </div>
+    </header>
+  )
+}
